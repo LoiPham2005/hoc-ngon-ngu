@@ -264,6 +264,18 @@ class _LessonTiles extends ConsumerWidget {
           }
         },
       ),
+      if (course == Course.ja)
+        (
+          Module.jaConjugation,
+          Module.jaConjugation.glyph,
+          l10n.practice_conjugation,
+          l10n.practice_conjugation_desc,
+          () => context.router.push(
+            QuizRoute(
+              topic: const QuizTopic(Module.jaConjugation, QuizMode.meaning),
+            ),
+          ),
+        ),
       if (course == Course.en) ...[
         (
           Module.enIrregularVerbs,

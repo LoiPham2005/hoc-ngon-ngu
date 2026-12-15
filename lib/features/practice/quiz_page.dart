@@ -160,6 +160,7 @@ void openQuizItem(BuildContext context, QuizItem item) =>
         char: item.char,
       ),
       Module.enIrregularVerbs => const IrregularVerbsRoute(),
+      Module.jaConjugation => ConjugationRoute(focus: item.char),
       final m when m.lessonKind == LessonKind.phrases => PhraseListRoute(
         course: m.course,
         topicId: item.group,
@@ -200,6 +201,7 @@ class _QuestionView extends StatelessWidget {
         Module.hiragana || Module.katakana => l10n.quiz_askReading,
         final m when m.lessonKind == LessonKind.phrases => l10n.quiz_askPhrase,
         Module.enIrregularVerbs => l10n.quiz_askIrregular,
+        Module.jaConjugation => l10n.quiz_askConjugation,
         final m when m.isKanji && vietnamese => l10n.quiz_askHanViet,
         _ => l10n.quiz_askMeaning,
       },
@@ -209,6 +211,8 @@ class _QuestionView extends StatelessWidget {
         l10n.quiz_askPhrase,
       QuizMode.meaning when topic.module == Module.enIrregularVerbs =>
         l10n.quiz_askIrregular,
+      QuizMode.meaning when topic.module == Module.jaConjugation =>
+        l10n.quiz_askConjugation,
       QuizMode.meaning => l10n.quiz_askMeaning,
       QuizMode.listening => l10n.quiz_askListening,
     };
@@ -468,6 +472,16 @@ class _Feedback extends StatelessWidget {
                   '${session.current.item.char} · ${session.current.item.answer}',
                 ),
                 style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          if (!ok && session.current.item.mnemonic != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2, bottom: 4),
+              child: Text(
+                '💡 ${session.current.item.mnemonic}',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  fontStyle: FontStyle.italic,
+                ),
               ),
             ),
           const SizedBox(height: 8),

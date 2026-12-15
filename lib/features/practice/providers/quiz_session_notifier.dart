@@ -1,13 +1,17 @@
 import 'dart:math';
+import 'dart:ui';
 
 import 'package:lingua/core/services/sound_service.dart';
 import 'package:lingua/design/l10n/locale_notifier.dart';
 import 'package:lingua/features/course/models/course_model.dart';
 import 'package:lingua/features/course/providers/learner_notifier.dart';
 import 'package:lingua/features/course/providers/learning_events.dart';
+import 'package:lingua/features/japanese/models/kana_mnemonic.dart';
 import 'package:lingua/features/japanese/models/kana_model.dart';
+import 'package:lingua/features/japanese/providers/conjugation_provider.dart';
 import 'package:lingua/features/japanese/providers/kanji_provider.dart';
 import 'package:lingua/features/lessons/providers/lesson_provider.dart';
+import 'package:lingua/gen/l10n/app_localizations.dart';
 import 'package:lingua/modules/analytics/analytics_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 
@@ -105,6 +109,8 @@ class QuizItem {
     required this.module,
     required this.speech,
     this.hint,
+    this.mnemonic,
+    this.decoy,
   });
 
   final String char;
@@ -123,12 +129,22 @@ class QuizItem {
   /// Dòng phụ dưới câu hỏi: cách đọc kana của từ / câu Tiếng Nhật.
   final String? hint;
 
+  /// Mẹo nhớ (Kana / Kanji) — hiện khi trả lời sai.
+  final String? mnemonic;
+
+  /// Đáp án sai "kiểu người học hay nhầm" (chia động từ: 食べって) — luôn có trong 4 đáp án.
+  final String? decoy;
+
+  /// Cùng chữ nhưng khác đáp án = mục khác (chia động từ: 食べる → 食べて / 食べた).
   @override
   bool operator ==(Object other) =>
-      other is QuizItem && other.char == char && other.module == module;
+      other is QuizItem &&
+      other.char == char &&
+      other.module == module &&
+      other.answer == answer;
 
   @override
-  int get hashCode => Object.hash(char, module);
+  int get hashCode => Object.hash(char, module, answer);
 }
 
 class QuizQuestion {
@@ -188,6 +204,7 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
           group: k.script.name,
           module: s == KanaScript.hiragana ? Module.hiragana : Module.katakana,
           speech: k.char,
+          mnemonic: KanaMnemonic.of(k)?.textFor(language),
         ),
   ];
 
@@ -201,6 +218,7 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
           group: m.name,
           module: m,
           speech: k.speech,
+          mnemonic: k.mnemonicFor(language),
         ),
   ];
 
@@ -254,6 +272,30 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
       ),
   ];
 
+  Future<List<QuizItem>> conjugations() async {
+    final l10n = lookupAppLocalizations(Locale(language));
+    return [
+      for (final c in await ref.watch(conjugablesProvider.future))
+        for (final f in c.forms)
+          QuizItem(
+            char: c.word,
+            key: c.key,
+            answer: c.label(c.conjugate(f)),
+            // Đáp án nhiễu = dạng khác của chính từ này (phải biết dạng nào là dạng nào).
+            group: c.key,
+            module: Module.jaConjugation,
+            speech: c.conjugate(f).reading,
+            hint: c.word == c.reading
+                ? '→ ${f.label(l10n)}'
+                : '${c.reading} → ${f.label(l10n)}',
+            decoy: switch (c.decoy(f)) {
+              final d? => c.label(d),
+              null => null,
+            },
+          ),
+    ];
+  }
+
   if (topic.review case final course?) {
     return switch (course) {
       Course.ja => [
@@ -265,6 +307,7 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
           ),
         ...await words(course, QuizMode.meaning, null),
         ...await phrases(course, null),
+        ...await conjugations(),
       ],
       _ => [
         ...await words(course, QuizMode.meaning, null),
@@ -280,6 +323,7 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
     Module.katakana => kana([KanaScript.katakana], topic.kanaSet),
     Module.enPronunciation => await words(Course.en, topic.mode, topic.group),
     Module.enIrregularVerbs => await irregularVerbs(),
+    Module.jaConjugation => await conjugations(),
     final Module m when m.lessonKind == LessonKind.vocabulary => await words(
       m.course,
       topic.mode,
@@ -364,6 +408,19 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
 
   List<QuizItem> _options(QuizItem item, List<QuizItem> pool) {
     final seen = {item.answer};
+    final decoy = switch (item.decoy) {
+      final d? when seen.add(d) => [
+        QuizItem(
+          char: item.char,
+          key: item.key,
+          answer: d,
+          group: item.group,
+          module: item.module,
+          speech: item.speech,
+        ),
+      ],
+      _ => const <QuizItem>[],
+    };
     List<QuizItem> shuffled(bool Function(QuizItem o) test) =>
         pool.where(test).toList()..shuffle(_random);
     // Ưu tiên đáp án nhiễu cùng nhóm; nhóm quá nhỏ (vd ABA chỉ 3 động từ) → lấy thêm cùng học phần.
@@ -373,7 +430,7 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
         ...shuffled((o) => o.group != item.group && o.module == item.module),
       ])
         if (seen.add(o.answer)) o,
-    ].take(3);
-    return [item, ...others]..shuffle(_random);
+    ].take(3 - decoy.length);
+    return [item, ...decoy, ...others]..shuffle(_random);
   }
 }

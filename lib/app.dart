@@ -172,4 +172,5 @@ final _contentRoutes = {
   DialogueListRoute.name,
   MinimalPairsRoute.name,
   IrregularVerbsRoute.name,
+  ConjugationRoute.name,
 };

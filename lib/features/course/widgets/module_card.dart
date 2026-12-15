@@ -29,6 +29,7 @@ void openModule(BuildContext context, WidgetRef ref, Module module) {
       Module.katakana => KanaTableRoute(script: KanaScript.katakana),
       Module.enPronunciation => const PronunciationRoute(),
       Module.enIrregularVerbs => const IrregularVerbsRoute(),
+      Module.jaConjugation => ConjugationRoute(),
       _ => KanjiListRoute(level: module.kanjiLevel!),
     },
   });

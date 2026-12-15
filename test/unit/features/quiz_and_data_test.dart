@@ -71,8 +71,8 @@ void main() {
 
   // Số lượng nội dung mỗi khoá: (chủ đề từ, số từ, số hội thoại, tình huống giao tiếp, bài ngữ pháp).
   const content = {
-    Course.en: (44, 1459, 24, 25, 36),
-    Course.ja: (24, 690, 20, 15, 24),
+    Course.en: (44, 1459, 24, 25, 43),
+    Course.ja: (24, 690, 20, 15, 31),
   };
 
   for (final MapEntry(
@@ -325,6 +325,7 @@ void main() {
       const QuizTopic(Module.jaVocabulary, QuizMode.meaning, group: 'food'),
       const QuizTopic(Module.jaPhrases, QuizMode.meaning),
       const QuizTopic(Module.enIrregularVerbs, QuizMode.meaning),
+      const QuizTopic(Module.jaConjugation, QuizMode.meaning),
     ];
 
     for (final topic in topics) {
@@ -354,6 +355,23 @@ void main() {
         },
       );
     }
+
+    test('chia động từ: đáp án nhiễu kiểu lỗi hay gặp luôn có mặt', () async {
+      const topic = QuizTopic(Module.jaConjugation, QuizMode.meaning);
+      final pool = await c.read(quizPoolProvider(topic).future);
+      final te = pool.firstWhere((i) => i.char == '食べる' && i.answer == '食べて');
+      expect(te.decoy, '食べって');
+      final provider = quizSessionProvider(topic);
+      c.listen(provider, (_, _) {});
+      for (var round = 0; round < 10; round++) {
+        for (final q in c.read(provider).questions) {
+          if (q.item.decoy case final d?) {
+            expect(q.options.map((o) => o.answer), contains(d));
+          }
+        }
+        c.read(provider.notifier).restart();
+      }
+    });
 
     test('chọn phần Kana: câu hỏi + đáp án chỉ lấy trong phần đó', () async {
       for (final set in KanaSet.values) {

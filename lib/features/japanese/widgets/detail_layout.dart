@@ -133,7 +133,7 @@ class DetailLayout extends ConsumerWidget {
   }
 }
 
-/// Thẻ "Mẹo nhớ": hình minh hoạ (emoji / 💡) + câu gợi nhớ.
+/// Thẻ "Mẹo nhớ" gọn (tối đa 2 dòng, không đẩy bảng tập viết): bấm → xem đầy đủ.
 class _MnemonicCard extends StatelessWidget {
   const _MnemonicCard({required this.text, required this.color, this.emoji});
 
@@ -144,29 +144,49 @@ class _MnemonicCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final icon = emoji ?? '💡';
     return Card(
+      margin: EdgeInsets.zero,
       color: color.withValues(alpha: 0.08),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(emoji ?? '💡', style: const TextStyle(fontSize: 28)),
-            const SizedBox(width: 12),
-            Expanded(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => showModalBottomSheet<void>(
+          context: context,
+          showDragHandle: true,
+          builder: (context) => SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    context.l10n.detail_mnemonic,
-                    style: theme.textTheme.labelMedium?.copyWith(color: color),
+                    '$icon  ${context.l10n.detail_mnemonic}',
+                    style: theme.textTheme.titleMedium?.copyWith(color: color),
                   ),
-                  const SizedBox(height: 2),
-                  Text(text, style: theme.textTheme.bodyMedium),
+                  const SizedBox(height: 8),
+                  Text(text, style: theme.textTheme.bodyLarge),
                 ],
               ),
             ),
-          ],
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+          child: Row(
+            children: [
+              Text(icon, style: const TextStyle(fontSize: 22)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  text,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

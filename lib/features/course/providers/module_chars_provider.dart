@@ -1,5 +1,6 @@
 import 'package:lingua/features/course/models/course_model.dart';
 import 'package:lingua/features/japanese/models/kana_model.dart';
+import 'package:lingua/features/japanese/providers/conjugation_provider.dart';
 import 'package:lingua/features/japanese/providers/kanji_provider.dart';
 import 'package:lingua/features/lessons/models/lesson_model.dart';
 import 'package:lingua/features/lessons/providers/lesson_provider.dart';
@@ -35,6 +36,9 @@ Future<List<String>> moduleChars(Ref ref, Module module) async {
       Module.enPronunciation => [for (final p in phonemes) p.key],
       Module.enIrregularVerbs => [
         for (final v in await ref.watch(irregularVerbsProvider.future)) v.key,
+      ],
+      Module.jaConjugation => [
+        for (final c in await ref.watch(conjugablesProvider.future)) c.key,
       ],
       _ => [
         for (final k in await ref.watch(kanjiListProvider.future))

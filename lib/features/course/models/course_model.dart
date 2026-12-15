@@ -112,6 +112,7 @@ enum Module {
   jaPhrases(Course.ja, ModuleSection.vocabulary, '💬', AppPalette.phrases),
   jaDialogues(Course.ja, ModuleSection.vocabulary, '🗣️', AppPalette.dialogues),
   jaGrammar(Course.ja, ModuleSection.grammar, '✍️', AppPalette.grammar),
+  jaConjugation(Course.ja, ModuleSection.grammar, 'て', AppPalette.conjugation),
   enPronunciation(
     Course.en,
     ModuleSection.pronunciation,
@@ -182,6 +183,7 @@ enum Module {
     Module.enPhrases || Module.jaPhrases => l10n.module_enPhrases,
     Module.enDialogues || Module.jaDialogues => l10n.module_enDialogues,
     Module.enGrammar || Module.jaGrammar => l10n.module_enGrammar,
+    Module.jaConjugation => l10n.module_jaConjugation,
     Module.enIrregularVerbs => l10n.module_enIrregularVerbs,
     _ => l10n.module_kanji(kanjiLevel!.label),
   };
@@ -199,6 +201,7 @@ enum Module {
       Module.jaDialogues => l10n.module_enDialogues_desc(total),
       Module.enGrammar => l10n.module_enGrammar_desc(total),
       Module.jaGrammar => l10n.module_jaGrammar_desc(total),
+      Module.jaConjugation => l10n.module_jaConjugation_desc(total),
       Module.enIrregularVerbs => l10n.module_enIrregularVerbs_desc(total),
       _ => l10n.module_kanji_desc(total),
     };

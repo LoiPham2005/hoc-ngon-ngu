@@ -657,5 +657,34 @@
   "widget_weekdays": "M,T,W,T,F,S,S",
   "@widget_weekdays": {
     "description": "Chữ viết tắt thứ trong tuần, Thứ 2 → Chủ nhật, cách nhau bằng dấu phẩy (biểu đồ 7 ngày của widget màn hình chính)."
+  },
+  "module_jaConjugation": "Verb & adjective forms",
+  "module_jaConjugation_desc": "{count} words · ます, て, ない, potential…",
+  "conj_verbs": "Verbs",
+  "conj_class_godan": "Group 1 (godan)",
+  "conj_class_ichidan": "Group 2 (ichidan)",
+  "conj_class_suru": "Group 3 (irregular)",
+  "conj_class_kuru": "Group 3 (irregular)",
+  "conj_class_iAdj": "い-adjective",
+  "conj_class_naAdj": "な-adjective",
+  "conj_form_masu": "ます form (polite)",
+  "conj_form_masen": "Polite negative (ません)",
+  "conj_form_mashita": "Polite past (ました)",
+  "conj_form_te": "て form",
+  "conj_form_ta": "た form (past)",
+  "conj_form_nai": "ない form (negative)",
+  "conj_form_nakatta": "Past negative (なかった)",
+  "conj_form_potential": "Potential form",
+  "conj_form_volitional": "Volitional form (よう / おう)",
+  "conj_form_adverb": "Adverb form (く / に)",
+  "quiz_askConjugation": "Conjugate this word into the form shown",
+  "practice_conjugation": "Verb & adjective forms",
+  "practice_conjugation_desc": "Pick the right ます, て, ない… form",
+  "@module_jaConjugation_desc": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -65,4 +65,5 @@ abstract final class AppPalette {
   static const grammar = Color(0xFF7048E8);
   static const dialogues = Color(0xFF2F9E44);
   static const irregularVerbs = Color(0xFFC2255C);
+  static const conjugation = Color(0xFF9C36B5);
 }

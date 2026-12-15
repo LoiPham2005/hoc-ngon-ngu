@@ -2,6 +2,7 @@ import 'package:auto_route/auto_route.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lingua/features/course/models/course_model.dart';
 import 'package:lingua/features/home/home_page.dart';
+import 'package:lingua/features/japanese/conjugation_page.dart';
 import 'package:lingua/features/japanese/kana_detail_page.dart';
 import 'package:lingua/features/japanese/kana_table_page.dart';
 import 'package:lingua/features/japanese/kanji_detail_page.dart';
@@ -74,6 +75,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: DialogueQuizRoute.page, path: '/en/dialogue/quiz'),
     AutoRoute(page: SentencePracticeRoute.page, path: '/en/sentences'),
     AutoRoute(page: IrregularVerbsRoute.page, path: '/en/irregular-verbs'),
+    AutoRoute(page: ConjugationRoute.page, path: '/ja/conjugation'),
     AutoRoute(
       page: IrregularTypingRoute.page,
       path: '/en/irregular-verbs/typing',
