@@ -121,6 +121,7 @@
   "detail_strokeHint": "Small numbers show stroke order · tap ↻ to replay",
   "detail_practiceHint": "Trace the faded strokes in order · tap 🗑 to clear",
   "detail_markLearned": "Mark as learned",
+  "detail_mnemonic": "Memory tip",
   "detail_learned": "Learned",
   "detail_hanViet": "Sino-Vietnamese",
   "detail_meaning": "Meaning",

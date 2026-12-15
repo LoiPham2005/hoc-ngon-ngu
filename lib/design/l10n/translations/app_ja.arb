@@ -63,6 +63,7 @@
   "detail_strokeHint": "小さな数字は筆順です · ↻ で再生",
   "detail_practiceHint": "薄い線を順番になぞってください · 🗑 で消去",
   "detail_markLearned": "習得済みにする",
+  "detail_mnemonic": "覚え方",
   "detail_learned": "習得済み",
   "detail_hanViet": "漢越音",
   "detail_meaning": "意味",

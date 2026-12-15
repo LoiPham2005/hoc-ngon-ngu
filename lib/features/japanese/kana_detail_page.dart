@@ -1,7 +1,9 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:lingua/design/l10n/locale_notifier.dart';
 import 'package:lingua/features/course/models/course_model.dart';
+import 'package:lingua/features/japanese/models/kana_mnemonic.dart';
 import 'package:lingua/features/japanese/models/kana_model.dart';
 import 'package:lingua/features/japanese/widgets/detail_layout.dart';
 import 'package:lingua/routes/app_router.dart';
@@ -23,6 +25,8 @@ class KanaDetailPage extends ConsumerWidget {
         ? Module.hiragana
         : Module.katakana;
     final theme = Theme.of(context);
+    final mnemonic = KanaMnemonic.of(kana);
+    final language = ref.watch(localeProvider).languageCode;
 
     return DetailLayout(
       title: module.title(context),
@@ -30,6 +34,8 @@ class KanaDetailPage extends ConsumerWidget {
       color: module.color,
       chars: [for (final k in all) k.char],
       speech: char,
+      mnemonic: mnemonic?.textFor(language),
+      mnemonicEmoji: mnemonic?.emoji,
       onOpen: (c) =>
           context.router.replace(KanaDetailRoute(script: script, char: c)),
       info: Column(

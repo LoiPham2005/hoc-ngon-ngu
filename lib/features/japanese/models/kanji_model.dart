@@ -19,9 +19,11 @@ class Kanji {
     required this.meaningEn,
     required this.onyomi,
     required this.kunyomi,
+    this.mnemonic,
+    this.mnemonicEn,
   });
 
-  /// Từ `assets/japanese/kanji.json`: `{k, lv, hv, vi, en, on, kun}`.
+  /// Từ `assets/japanese/kanji.json`: `{k, lv, hv, vi, en, on, kun, mn, mnEn}`.
   factory Kanji.fromJson(Map<String, dynamic> json) => Kanji(
     char: json['k'] as String,
     level: JlptLevel.values.byName(json['lv'] as String),
@@ -30,6 +32,8 @@ class Kanji {
     meaningEn: json['en'] as String,
     onyomi: (json['on'] as List).cast<String>(),
     kunyomi: (json['kun'] as List).cast<String>(),
+    mnemonic: json['mn'] as String?,
+    mnemonicEn: json['mnEn'] as String?,
   );
 
   final String char;
@@ -47,6 +51,13 @@ class Kanji {
   /// Nghĩa theo ngôn ngữ giao diện.
   String meaningFor(String languageCode) =>
       languageCode == 'vi' ? meaning : meaningEn;
+
+  /// Mẹo nhớ theo bộ thủ, vd "Người 亻 tựa gốc cây 木 để nghỉ" (tiếng Việt / Anh).
+  final String? mnemonic;
+  final String? mnemonicEn;
+
+  String? mnemonicFor(String languageCode) =>
+      languageCode == 'vi' ? mnemonic : mnemonicEn;
 
   /// Âm On (katakana) / âm Kun (hiragana, phần đuôi trong ngoặc: ひと(つ)).
   final List<String> onyomi;

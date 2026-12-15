@@ -46,6 +46,7 @@ class KanjiDetailPage extends ConsumerWidget {
       color: module.color,
       chars: [for (final k in inLevel) k.char],
       speech: kanji.speech,
+      mnemonic: kanji.mnemonicFor(language),
       onOpen: (c) =>
           context.router.replace(KanjiDetailRoute(level: level, char: c)),
       info: _KanjiInfo(kanji, language: language),

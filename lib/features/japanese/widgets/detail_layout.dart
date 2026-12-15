@@ -20,6 +20,8 @@ class DetailLayout extends ConsumerWidget {
     required this.chars,
     required this.onOpen,
     required this.speech,
+    this.mnemonic,
+    this.mnemonicEmoji,
     super.key,
   });
 
@@ -36,6 +38,10 @@ class DetailLayout extends ConsumerWidget {
 
   /// Nội dung đọc khi bấm 🔊 (Kana: chính chữ; Kanji: các âm On/Kun).
   final String speech;
+
+  /// Mẹo nhớ hình dáng chữ (null = không hiện) + hình minh hoạ tuỳ chọn.
+  final String? mnemonic;
+  final String? mnemonicEmoji;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -66,6 +72,10 @@ class DetailLayout extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (mnemonic case final text?) ...[
+                const SizedBox(height: 8),
+                _MnemonicCard(text: text, emoji: mnemonicEmoji, color: color),
+              ],
               const SizedBox(height: 10),
               FilledButton.icon(
                 onPressed: () =>
@@ -117,6 +127,46 @@ class DetailLayout extends ConsumerWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Thẻ "Mẹo nhớ": hình minh hoạ (emoji / 💡) + câu gợi nhớ.
+class _MnemonicCard extends StatelessWidget {
+  const _MnemonicCard({required this.text, required this.color, this.emoji});
+
+  final String text;
+  final String? emoji;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      color: color.withValues(alpha: 0.08),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(emoji ?? '💡', style: const TextStyle(fontSize: 28)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.l10n.detail_mnemonic,
+                    style: theme.textTheme.labelMedium?.copyWith(color: color),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(text, style: theme.textTheme.bodyMedium),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
