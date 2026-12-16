@@ -638,5 +638,11 @@
   "conj_form_adverb": "Dạng trạng từ (く / に)",
   "quiz_askConjugation": "Chia từ này sang dạng được hỏi",
   "practice_conjugation": "Chia động từ & tính từ",
-  "practice_conjugation_desc": "Chọn đúng dạng ます, て, ない…"
+  "practice_conjugation_desc": "Chọn đúng dạng ます, て, ない…",
+  "practice_customPick": "Tự chọn chữ",
+  "practice_customPick_desc": "Chọn từng chữ hoặc cả hàng để luyện",
+  "kanaPick_hint": "Bấm 1 chữ để chọn · bấm chữ đầu hàng để chọn cả hàng",
+  "kanaPick_all": "Chọn hết",
+  "kanaPick_none": "Bỏ chọn",
+  "kanaPick_start": "Bắt đầu · {count} chữ"
 }

@@ -27,6 +27,7 @@ import 'package:lingua/features/lessons/vocab_list_page.dart';
 import 'package:lingua/features/lessons/word_detail_page.dart';
 import 'package:lingua/features/main/main_page.dart';
 import 'package:lingua/features/onboarding/onboarding_page.dart';
+import 'package:lingua/features/practice/kana_picker_page.dart';
 import 'package:lingua/features/practice/practice_page.dart';
 import 'package:lingua/features/practice/providers/quiz_session_notifier.dart';
 import 'package:lingua/features/practice/quiz_page.dart';
@@ -76,6 +77,7 @@ class AppRouter extends RootStackRouter {
     AutoRoute(page: SentencePracticeRoute.page, path: '/en/sentences'),
     AutoRoute(page: IrregularVerbsRoute.page, path: '/en/irregular-verbs'),
     AutoRoute(page: ConjugationRoute.page, path: '/ja/conjugation'),
+    AutoRoute(page: KanaPickerRoute.page, path: '/ja/kana-picker'),
     AutoRoute(
       page: IrregularTypingRoute.page,
       path: '/en/irregular-verbs/typing',

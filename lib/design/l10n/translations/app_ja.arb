@@ -371,5 +371,11 @@
   "conj_form_adverb": "副詞形（く・に）",
   "quiz_askConjugation": "指定された形に活用すると？",
   "practice_conjugation": "動詞・形容詞の活用",
-  "practice_conjugation_desc": "正しい活用形を選ぶ"
+  "practice_conjugation_desc": "正しい活用形を選ぶ",
+  "practice_customPick": "文字を選ぶ",
+  "practice_customPick_desc": "1文字ずつ、または行ごとに選択",
+  "kanaPick_hint": "文字をタップで選択 · 行の見出しで行ごと選択",
+  "kanaPick_all": "すべて選択",
+  "kanaPick_none": "選択解除",
+  "kanaPick_start": "開始 · {count}文字"
 }

@@ -36,18 +36,24 @@ class PracticePage extends HookConsumerWidget {
 
     void start(QuizTopic topic) => context.router.push(QuizRoute(topic: topic));
 
-    /// Bài Kana: hỏi luyện âm cơ bản / âm đục / cả hai rồi mới vào bài.
+    /// Bài Kana: hỏi luyện âm cơ bản / âm đục / cả hai / tự chọn chữ rồi mới vào bài.
     Future<void> startKana(
       String title,
-      QuizTopic Function(KanaSet set) topic, {
-      int scripts = 1,
+      QuizTopic Function(KanaSet set, String? chars) topic, {
+      required Color color,
+      KanaScript? script,
     }) async {
-      final set = await showKanaSetSheet(
+      final pick = await showKanaSetSheet(
         context,
         title: title,
-        scripts: scripts,
+        scripts: script == null ? KanaScript.values.length : 1,
       );
-      if (set != null) start(topic(set));
+      if (pick == null || !context.mounted) return;
+      if (pick case final KanaSet set) return start(topic(set, null));
+      final chars = await context.router.push<String>(
+        KanaPickerRoute(title: title, color: color, script: script),
+      );
+      if (chars != null && chars.isNotEmpty) start(topic(KanaSet.all, chars));
     }
 
     if (course != Course.ja) {
@@ -79,7 +85,12 @@ class PracticePage extends HookConsumerWidget {
               title: m.title(context),
               onTap: () => startKana(
                 m.title(context),
-                (set) => QuizTopic(m, QuizMode.reading, kanaSet: set),
+                (set, chars) =>
+                    QuizTopic(m, QuizMode.reading, kanaSet: set, chars: chars),
+                color: m.color,
+                script: m == Module.hiragana
+                    ? KanaScript.hiragana
+                    : KanaScript.katakana,
               ),
             ),
           _PracticeTile(
@@ -89,8 +100,8 @@ class PracticePage extends HookConsumerWidget {
             subtitle: l10n.practice_kanaMix_desc,
             onTap: () => startKana(
               l10n.practice_kanaMix,
-              (set) => QuizTopic.kanaMix(kanaSet: set),
-              scripts: KanaScript.values.length,
+              (set, chars) => QuizTopic.kanaMix(kanaSet: set, chars: chars),
+              color: AppPalette.kanjiN4,
             ),
           ),
           const SizedBox(height: 12),
@@ -415,8 +426,12 @@ class _PracticeTile extends StatelessWidget {
   );
 }
 
+/// Lựa chọn "Tự chọn chữ" ở [showKanaSetSheet] (mở màn chọn từng chữ).
+const kanaCustomPick = #custom;
+
 /// Bảng chọn phần Kana (vuốt từ dưới lên). [scripts] = số bảng chữ (Kana tổng hợp = 2) để hiện số chữ.
-Future<KanaSet?> showKanaSetSheet(
+/// Trả về [KanaSet], hoặc [kanaCustomPick] khi muốn tự chọn chữ.
+Future<Object?> showKanaSetSheet(
   BuildContext context, {
   required String title,
   int scripts = 1,
@@ -429,11 +444,13 @@ Future<KanaSet?> showKanaSetSheet(
     (KanaSet.dakuten, l10n.kana_dakuten, 'が ざ ぱ'),
     (KanaSet.all, l10n.kanaSet_all, 'あ が ぱ'),
   ];
-  return showModalBottomSheet<KanaSet>(
+  return showModalBottomSheet<Object>(
     context: context,
     showDragHandle: true,
+    // Máy nhỏ: 4 lựa chọn không vừa → cuộn được.
+    isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -467,6 +484,22 @@ Future<KanaSet?> showKanaSetSheet(
                   ),
                 ),
               ),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                onTap: () => Navigator.of(context).pop(kanaCustomPick),
+                title: Text(
+                  l10n.practice_customPick,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                subtitle: Text(l10n.practice_customPick_desc),
+                trailing: Icon(
+                  Icons.checklist_rounded,
+                  color: context.colors.primary,
+                  size: 30,
+                ),
+              ),
+            ),
           ],
         ),
       ),

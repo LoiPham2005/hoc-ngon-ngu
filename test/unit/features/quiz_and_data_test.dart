@@ -373,6 +373,31 @@ void main() {
       }
     });
 
+    test(
+      'tự chọn chữ: hỏi đúng các chữ đã chọn, mỗi chữ 1 lần, 4 đáp án',
+      () async {
+        for (final topic in const [
+          QuizTopic(Module.hiragana, QuizMode.reading, chars: 'あかさ'),
+          QuizTopic(Module.katakana, QuizMode.reading, chars: 'アイウエオカキクケコガ'),
+          QuizTopic.kanaMix(chars: 'あア'),
+        ]) {
+          await c.read(quizPoolProvider(topic).future);
+          final provider = quizSessionProvider(topic);
+          c.listen(provider, (_, _) {});
+          for (var round = 0; round < 10; round++) {
+            final s = c.read(provider);
+            expect(s.questions.map((q) => q.item.char).toSet(), topic.charSet);
+            expect(s.questions, hasLength(topic.charSet!.length));
+            for (final q in s.questions) {
+              expect(q.options.map((o) => o.answer).toSet(), hasLength(4));
+              expect(q.options.every((o) => o.group == q.item.group), isTrue);
+            }
+            c.read(provider.notifier).restart();
+          }
+        }
+      },
+    );
+
     test('chọn phần Kana: câu hỏi + đáp án chỉ lấy trong phần đó', () async {
       for (final set in KanaSet.values) {
         final allowed = {

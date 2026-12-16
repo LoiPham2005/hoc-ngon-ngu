@@ -686,5 +686,18 @@
         "type": "int"
       }
     }
+  },
+  "practice_customPick": "Pick characters",
+  "practice_customPick_desc": "Choose single characters or whole rows",
+  "kanaPick_hint": "Tap a character to select · tap a row label to select the whole row",
+  "kanaPick_all": "Select all",
+  "kanaPick_none": "Clear",
+  "kanaPick_start": "Start · {count} characters",
+  "@kanaPick_start": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -39,10 +39,11 @@ class QuizTopic {
     this.mode, {
     this.kanaSet = KanaSet.all,
     this.group,
+    this.chars,
   }) : review = null;
 
   /// Hiragana + Katakana.
-  const QuizTopic.kanaMix({this.kanaSet = KanaSet.all})
+  const QuizTopic.kanaMix({this.kanaSet = KanaSet.all, this.chars})
     : module = null,
       mode = QuizMode.reading,
       group = null,
@@ -53,7 +54,8 @@ class QuizTopic {
     : module = null,
       mode = QuizMode.meaning,
       kanaSet = KanaSet.all,
-      group = null;
+      group = null,
+      chars = null;
 
   final Module? module;
   final QuizMode mode;
@@ -66,6 +68,12 @@ class QuizTopic {
 
   /// Khác `null` = bài ôn tập của khoá học này.
   final Course? review;
+
+  /// Bài Kana tự chọn chữ: các chữ được hỏi, nối liền (vd "あいうか"); `null` = theo [kanaSet].
+  /// Để chuỗi (không phải Set) cho `==` của provider family đơn giản.
+  final String? chars;
+
+  Set<String>? get charSet => chars?.split('').toSet();
 
   /// Bài "Ôn nhanh 10 câu" của học phần (Trang chủ, phím tắt icon app).
   /// Học phần không tự hỏi được (âm IPA, ngữ pháp, hội thoại) → ôn từ vựng của khoá.
@@ -92,10 +100,11 @@ class QuizTopic {
       other.mode == mode &&
       other.kanaSet == kanaSet &&
       other.group == group &&
-      other.review == review;
+      other.review == review &&
+      other.chars == chars;
 
   @override
-  int get hashCode => Object.hash(module, mode, kanaSet, group, review);
+  int get hashCode => Object.hash(module, mode, kanaSet, group, review, chars);
 }
 
 /// 1 mục trong bài: [char] = chữ / từ / câu hỏi, [answer] = đáp án đúng.
@@ -296,6 +305,8 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
     ];
   }
 
+  final kanaSet = topic.chars == null ? topic.kanaSet : KanaSet.all;
+
   if (topic.review case final course?) {
     return switch (course) {
       Course.ja => [
@@ -318,9 +329,10 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
   }
 
   return switch (topic.module) {
-    null => kana(KanaScript.values, topic.kanaSet),
-    Module.hiragana => kana([KanaScript.hiragana], topic.kanaSet),
-    Module.katakana => kana([KanaScript.katakana], topic.kanaSet),
+    // Tự chọn chữ: lấy cả bảng để đủ đáp án nhiễu; câu hỏi lọc theo chữ đã chọn.
+    null => kana(KanaScript.values, kanaSet),
+    Module.hiragana => kana([KanaScript.hiragana], kanaSet),
+    Module.katakana => kana([KanaScript.katakana], kanaSet),
     Module.enPronunciation => await words(Course.en, topic.mode, topic.group),
     Module.enIrregularVerbs => await irregularVerbs(),
     Module.jaConjugation => await conjugations(),
@@ -398,15 +410,26 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
       }(),
       null => pool.toList(),
     };
-    final chosen = (candidates..shuffle(_random)).take(length).toList();
+    // Tự chọn chữ: hỏi mỗi chữ đã chọn đúng 1 lần.
+    final picked = topic.charSet;
+    final chosen = picked == null
+        ? (candidates..shuffle(_random)).take(length).toList()
+        : (candidates.where((i) => picked.contains(i.char)).toList()
+            ..shuffle(_random));
     return QuizSession(
       questions: [
-        for (final item in chosen) QuizQuestion(item, _options(item, pool)),
+        for (final item in chosen)
+          QuizQuestion(item, _options(item, pool, picked)),
       ],
     );
   }
 
-  List<QuizItem> _options(QuizItem item, List<QuizItem> pool) {
+  /// [picked] = chữ tự chọn: đáp án nhiễu ưu tiên lấy trong các chữ đó (dễ nhầm nhau).
+  List<QuizItem> _options(
+    QuizItem item,
+    List<QuizItem> pool, [
+    Set<String>? picked,
+  ]) {
     final seen = {item.answer};
     final decoy = switch (item.decoy) {
       final d? when seen.add(d) => [
@@ -426,6 +449,8 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
     // Ưu tiên đáp án nhiễu cùng nhóm; nhóm quá nhỏ (vd ABA chỉ 3 động từ) → lấy thêm cùng học phần.
     final others = [
       for (final o in [
+        if (picked != null)
+          ...shuffled((o) => picked.contains(o.char) && o.group == item.group),
         ...shuffled((o) => o.group == item.group && o.module == item.module),
         ...shuffled((o) => o.group != item.group && o.module == item.module),
       ])
