@@ -377,5 +377,9 @@
   "kanaPick_hint": "文字をタップで選択 · 行の見出しで行ごと選択",
   "kanaPick_all": "すべて選択",
   "kanaPick_none": "選択解除",
-  "kanaPick_start": "開始 · {count}文字"
+  "kanaPick_start": "開始 · {count}文字",
+  "quiz_typeMode": "答えを入力",
+  "quiz_choiceMode": "A–Dから選ぶ",
+  "quiz_typeReading": "読み方をローマ字で入力（例: ka）",
+  "quiz_typeHanViet": "漢越音を入力（例: Nhật）"
 }

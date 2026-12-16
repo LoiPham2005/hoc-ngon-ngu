@@ -455,6 +455,28 @@ void main() {
       },
     );
 
+    test('tự gõ đáp án: đúng (kể cả viết khác) / sai đều được chấm', () async {
+      const topic = QuizTopic(Module.hiragana, QuizMode.reading);
+      expect(topic.canType, isTrue);
+      expect(
+        const QuizTopic(Module.kanjiN5, QuizMode.meaning).canType,
+        isFalse,
+      );
+      await c.read(quizPoolProvider(topic).future);
+      final provider = quizSessionProvider(topic);
+      c.listen(provider, (_, _) {});
+      final n = c.read(provider.notifier);
+      final first = c.read(provider).current.item;
+      n.answerTyped(' ${first.answer.toUpperCase()} ');
+      expect(c.read(provider).picked, first);
+      n.next();
+      final second = c.read(provider).current.item;
+      n.answerTyped('xyz');
+      expect(c.read(provider).picked, isNot(second));
+      expect(c.read(provider).picked?.answer, 'xyz');
+      expect(c.read(provider).correctCount, 1);
+    });
+
     test(
       'review quiz only asks due items, empty when nothing is due',
       () async {

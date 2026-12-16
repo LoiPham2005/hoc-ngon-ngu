@@ -699,5 +699,9 @@
         "type": "int"
       }
     }
-  }
+  },
+  "quiz_typeMode": "Type the answer",
+  "quiz_choiceMode": "Multiple choice A–D",
+  "quiz_typeReading": "Type the reading in romaji, e.g. ka",
+  "quiz_typeHanViet": "Type the Sino-Vietnamese reading, e.g. Nhật"
 }

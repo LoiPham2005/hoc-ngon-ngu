@@ -1,6 +1,7 @@
 import 'dart:math';
 import 'dart:ui';
 
+import 'package:lingua/core/di/global_providers.dart';
 import 'package:lingua/core/services/sound_service.dart';
 import 'package:lingua/design/l10n/locale_notifier.dart';
 import 'package:lingua/features/course/models/course_model.dart';
@@ -11,6 +12,7 @@ import 'package:lingua/features/japanese/models/kana_model.dart';
 import 'package:lingua/features/japanese/providers/conjugation_provider.dart';
 import 'package:lingua/features/japanese/providers/kanji_provider.dart';
 import 'package:lingua/features/lessons/providers/lesson_provider.dart';
+import 'package:lingua/features/practice/models/typed_answer.dart';
 import 'package:lingua/gen/l10n/app_localizations.dart';
 import 'package:lingua/modules/analytics/analytics_service.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -74,6 +76,11 @@ class QuizTopic {
   final String? chars;
 
   Set<String>? get charSet => chars?.split('').toSet();
+
+  /// Bài cho phép tự gõ đáp án: đọc Kana (romaji) / âm Hán Việt của Kanji.
+  /// Nghĩa có nhiều cách diễn đạt → chỉ trắc nghiệm.
+  bool get canType =>
+      review == null && (mode == QuizMode.reading || mode == QuizMode.hanViet);
 
   /// Bài "Ôn nhanh 10 câu" của học phần (Trang chủ, phím tắt icon app).
   /// Học phần không tự hỏi được (âm IPA, ngữ pháp, hội thoại) → ôn từ vựng của khoá.
@@ -349,6 +356,20 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
   };
 }
 
+/// Bài luyện: tự gõ đáp án (`true`) thay vì chọn A–D — nhớ cho lần sau.
+@Riverpod(keepAlive: true)
+class QuizTyping extends _$QuizTyping {
+  static const _key = 'quiz_typing';
+
+  @override
+  bool build() => ref.read(sharedPrefsProvider).getBool(_key) ?? false;
+
+  void toggle() {
+    state = !state;
+    ref.read(sharedPrefsProvider).setBool(_key, state);
+  }
+}
+
 /// 1 bài luyện [length] câu. Chỉ tạo sau khi [quizPoolProvider] đã tải xong (trang chờ bằng AsyncView).
 @riverpod
 class QuizSessionNotifier extends _$QuizSessionNotifier {
@@ -370,6 +391,28 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
         .read(learnerProvider.notifier)
         .recordAnswer(correct: ok, key: state.current.item.key);
     ref.read(soundServiceProvider).answer(correct: ok);
+  }
+
+  /// Trả lời bằng cách gõ: đúng → như chọn đáp án đúng; sai → ghi lại chữ đã gõ.
+  void answerTyped(String text) {
+    if (state.isAnswered) return;
+    final item = state.current.item;
+    final ok = topic.mode == QuizMode.hanViet
+        ? TypedAnswer.hanViet(item.answer, text)
+        : TypedAnswer.romaji(item.answer, text);
+    final typed = text.trim();
+    answer(
+      ok
+          ? item
+          : QuizItem(
+              char: item.char,
+              key: item.key,
+              answer: typed.isEmpty ? '…' : typed,
+              group: item.group,
+              module: item.module,
+              speech: item.speech,
+            ),
+    );
   }
 
   /// Câu tiếp theo; ở câu cuối → kết thúc bài (màn kết quả).

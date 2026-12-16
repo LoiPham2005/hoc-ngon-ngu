@@ -40,6 +40,7 @@ class QuizPage extends ConsumerWidget {
     final provider = quizSessionProvider(topic);
     final session = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
+    final typing = topic.canType && ref.watch(quizTypingProvider);
 
     // Ôn tập: số mục còn tới hạn (sau mỗi câu trả lời lịch ôn đã cập nhật).
     final review = topic.review;
@@ -79,19 +80,33 @@ class QuizPage extends ConsumerWidget {
           ),
           titleSpacing: 0,
           title: Padding(
-            padding: const EdgeInsets.only(right: 20),
+            padding: EdgeInsets.only(right: topic.canType ? 4 : 20),
             child: RoundedProgress(
               (session.index + (session.isAnswered ? 1 : 0)) /
                   session.questions.length,
               height: 10,
             ),
           ),
+          actions: [
+            // Đổi giữa chọn A–D và tự gõ (đọc Kana / âm Hán Việt).
+            if (topic.canType)
+              IconButton(
+                tooltip: typing
+                    ? context.l10n.quiz_choiceMode
+                    : context.l10n.quiz_typeMode,
+                onPressed: ref.read(quizTypingProvider.notifier).toggle,
+                icon: Icon(
+                  typing ? Icons.list_alt_rounded : Icons.keyboard_rounded,
+                ),
+              ),
+          ],
         ),
         body: SafeArea(
           child: _QuestionView(
             session: session,
             notifier: notifier,
             topic: topic,
+            typing: typing,
           ),
         ),
       ),
@@ -182,11 +197,15 @@ class _QuestionView extends StatelessWidget {
     required this.session,
     required this.notifier,
     required this.topic,
+    this.typing = false,
   });
 
   final QuizSession session;
   final QuizSessionNotifier notifier;
   final QuizTopic topic;
+
+  /// Tự gõ đáp án thay vì 4 nút A–D.
+  final bool typing;
 
   @override
   Widget build(BuildContext context) {
@@ -292,29 +311,40 @@ class _QuestionView extends StatelessWidget {
                               ),
                       ),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      child: Column(
-                        children: [
-                          for (final (i, option) in question.options.indexed)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: _OptionButton(
-                                letter: 'ABCD'[i],
-                                label: option.answer,
-                                state: !session.isAnswered
-                                    ? _OptionState.idle
-                                    : option == question.item
-                                    ? _OptionState.correct
-                                    : option == session.picked
-                                    ? _OptionState.wrong
-                                    : _OptionState.dimmed,
-                                onTap: () => notifier.answer(option),
+                    if (typing)
+                      _TypeAnswer(
+                        // Câu mới → ô gõ mới (trống, tự mở bàn phím).
+                        key: ValueKey(session.index),
+                        session: session,
+                        notifier: notifier,
+                        hint: topic.mode == QuizMode.hanViet
+                            ? l10n.quiz_typeHanViet
+                            : l10n.quiz_typeReading,
+                      )
+                    else
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Column(
+                          children: [
+                            for (final (i, option) in question.options.indexed)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: _OptionButton(
+                                  letter: 'ABCD'[i],
+                                  label: option.answer,
+                                  state: !session.isAnswered
+                                      ? _OptionState.idle
+                                      : option == question.item
+                                      ? _OptionState.correct
+                                      : option == session.picked
+                                      ? _OptionState.wrong
+                                      : _OptionState.dimmed,
+                                  onTap: () => notifier.answer(option),
+                                ),
                               ),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                    ),
                   ],
                 ),
               ),
@@ -328,6 +358,90 @@ class _QuestionView extends StatelessWidget {
               : const SizedBox(height: 10, width: double.infinity),
         ),
       ],
+    );
+  }
+}
+
+/// Ô gõ đáp án: Enter = kiểm tra; đã trả lời thì Enter = câu tiếp.
+class _TypeAnswer extends HookWidget {
+  const _TypeAnswer({
+    required this.session,
+    required this.notifier,
+    required this.hint,
+    super.key,
+  });
+
+  final QuizSession session;
+  final QuizSessionNotifier notifier;
+  final String hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = useTextEditingController();
+    final focus = useFocusNode();
+    final colors = context.colors;
+    final answered = session.isAnswered;
+    final ok = session.picked == session.current.item;
+    final borderColor = !answered
+        ? null
+        : ok
+        ? colors.success
+        : colors.error;
+    OutlineInputBorder? border(Color? c) => c == null
+        ? null
+        : OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide(color: c, width: 2),
+          );
+    void submit() {
+      if (answered) {
+        notifier.next();
+      } else if (controller.text.trim().isNotEmpty) {
+        notifier.answerTyped(controller.text);
+        focus.requestFocus(); // giữ bàn phím để Enter sang câu tiếp
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: controller,
+              focusNode: focus,
+              autofocus: true,
+              // Không readOnly: giữ kết nối bàn phím để Enter sang câu tiếp.
+              autocorrect: false,
+              enableSuggestions: false,
+              textInputAction: TextInputAction.done,
+              onSubmitted: (_) => submit(),
+              style: Theme.of(context).textTheme.titleLarge,
+              decoration: InputDecoration(
+                hintText: hint,
+                enabledBorder: border(borderColor),
+                focusedBorder: border(borderColor),
+                suffixIcon: answered
+                    ? Icon(
+                        ok ? Icons.check_circle_rounded : Icons.cancel_rounded,
+                        color: borderColor,
+                      )
+                    : null,
+              ),
+            ),
+          ),
+          if (!answered) ...[
+            const SizedBox(width: 10),
+            ListenableBuilder(
+              listenable: controller,
+              builder: (context, _) => IconButton.filled(
+                onPressed: controller.text.trim().isEmpty ? null : submit,
+                icon: const Icon(Icons.arrow_forward_rounded),
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }
