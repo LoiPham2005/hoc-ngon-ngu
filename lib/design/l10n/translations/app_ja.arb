@@ -381,5 +381,14 @@
   "quiz_typeMode": "答えを入力",
   "quiz_choiceMode": "A–Dから選ぶ",
   "quiz_typeReading": "読み方をローマ字で入力（例: ka）",
-  "quiz_typeHanViet": "漢越音を入力（例: Nhật）"
+  "quiz_typeHanViet": "漢越音を入力（例: Nhật）",
+  "practice_write": "ローマ字から書く",
+  "practice_write_desc": "読みを見てひらがな・カタカナを書く",
+  "write_pickScript": "どちらを書きますか？",
+  "write_ask": "この読みの文字を書いてください",
+  "write_hint": "指で書いてください · 🗑 で消去",
+  "write_reveal": "答えを見る",
+  "write_compare": "お手本（薄い線）と比べてください",
+  "write_wrong": "間違えた",
+  "write_right": "正しく書けた"
 }

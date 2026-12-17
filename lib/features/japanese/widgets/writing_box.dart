@@ -108,10 +108,12 @@ class StrokeOrderBox extends HookWidget {
 }
 
 /// Ô tập viết: tô theo nét mờ của chữ bằng ngón tay.
+/// [guide] rỗng = ô trống (viết theo trí nhớ); [guideColor] = màu nét gợi ý (mặc định mờ).
 class PracticeBox extends HookWidget {
-  const PracticeBox({required this.guide, super.key});
+  const PracticeBox({required this.guide, this.guideColor, super.key});
 
   final List<Path> guide;
+  final Color? guideColor;
 
   @override
   Widget build(BuildContext context) {
@@ -128,7 +130,7 @@ class PracticeBox extends HookWidget {
         guide: guide,
         lines: lines.value,
         ink: colors.primary,
-        guideColor: colors.text.withValues(alpha: 0.15),
+        guideColor: guideColor ?? colors.text.withValues(alpha: 0.15),
       ),
       child: GestureDetector(
         onPanStart: (d) => lines.value = [
@@ -314,5 +316,8 @@ class _PracticePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PracticePainter old) =>
-      old.lines != lines || old.guide != guide || old.ink != ink;
+      old.lines != lines ||
+      old.guide != guide ||
+      old.ink != ink ||
+      old.guideColor != guideColor;
 }

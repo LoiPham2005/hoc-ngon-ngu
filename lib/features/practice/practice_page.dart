@@ -42,7 +42,11 @@ class PracticePage extends HookConsumerWidget {
       QuizTopic Function(KanaSet set, String? chars) topic, {
       required Color color,
       KanaScript? script,
+      // Mặc định: trắc nghiệm. Luyện viết truyền màn viết.
+      PageRouteInfo<void> Function(QuizTopic topic)? route,
     }) async {
+      void start(QuizTopic t) =>
+          context.router.push(route?.call(t) ?? QuizRoute(topic: t));
       final pick = await showKanaSetSheet(
         context,
         title: title,
@@ -103,6 +107,31 @@ class PracticePage extends HookConsumerWidget {
               (set, chars) => QuizTopic.kanaMix(kanaSet: set, chars: chars),
               color: AppPalette.kanjiN4,
             ),
+          ),
+          _PracticeTile(
+            glyph: '✍️',
+            color: AppPalette.hiragana,
+            title: l10n.practice_write,
+            subtitle: l10n.practice_write_desc,
+            onTap: () async {
+              final module = await _pickScript(context, l10n.write_pickScript);
+              if (module == null || !context.mounted) return;
+              final script = module == Module.hiragana
+                  ? KanaScript.hiragana
+                  : KanaScript.katakana;
+              await startKana(
+                l10n.practice_write,
+                (set, chars) => QuizTopic(
+                  module,
+                  QuizMode.reading,
+                  kanaSet: set,
+                  chars: chars,
+                ),
+                color: module.color,
+                script: script,
+                route: (t) => KanaWriteRoute(topic: t),
+              );
+            },
           ),
           const SizedBox(height: 12),
           SectionTitle(l10n.learn_kanji),
@@ -425,6 +454,33 @@ class _PracticeTile extends StatelessWidget {
     ),
   );
 }
+
+/// Chọn bảng chữ để luyện viết: Hiragana / Katakana.
+Future<Module?> _pickScript(BuildContext context, String title) =>
+    showModalBottomSheet<Module>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              for (final m in const [Module.hiragana, Module.katakana])
+                _PracticeTile(
+                  glyph: m.glyph,
+                  color: m.color,
+                  title: m.title(context),
+                  onTap: () => Navigator.of(context).pop(m),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
 
 /// Lựa chọn "Tự chọn chữ" ở [showKanaSetSheet] (mở màn chọn từng chữ).
 const kanaCustomPick = #custom;

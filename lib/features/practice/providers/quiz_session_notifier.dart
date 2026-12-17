@@ -415,6 +415,24 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
     );
   }
 
+  /// Luyện viết: người học tự so chữ mình viết với đáp án rồi tự chấm.
+  void selfGrade({required bool correct}) {
+    if (state.isAnswered) return;
+    final item = state.current.item;
+    answer(
+      correct
+          ? item
+          : QuizItem(
+              char: item.char,
+              key: item.key,
+              answer: '✗',
+              group: item.group,
+              module: item.module,
+              speech: item.speech,
+            ),
+    );
+  }
+
   /// Câu tiếp theo; ở câu cuối → kết thúc bài (màn kết quả).
   void next() {
     if (!state.isAnswered) return;
