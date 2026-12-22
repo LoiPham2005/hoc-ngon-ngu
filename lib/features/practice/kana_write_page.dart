@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:auto_route/auto_route.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -40,8 +42,11 @@ class KanaWritePage extends HookConsumerWidget {
     final notifier = ref.read(provider.notifier);
     // Đã bấm "Xem đáp án" ở câu hiện tại (câu mới → ẩn lại).
     final revealed = useState(false);
+    // Số lần bấm "Gợi ý": 1 = mẹo nhớ, từ lần 2 = thêm từng nét mẫu đúng thứ tự.
+    final hints = useState(0);
     useEffect(() {
       revealed.value = false;
+      hints.value = 0;
       return null;
     }, [session.index, session.questions]);
 
@@ -59,6 +64,10 @@ class KanaWritePage extends HookConsumerWidget {
     final colors = context.colors;
     final item = session.current.item;
     final strokes = ref.watch(strokesProvider(item.char));
+
+    // Nét cuối không gợi ý (lộ hết chữ = "Xem đáp án") → tối đa: mẹo nhớ + (số nét - 1).
+    final maxHints = math.max(1, strokes.value?.length ?? 1);
+    final mnemonic = hints.value > 0 ? item.mnemonic : null;
 
     void grade({required bool correct}) {
       notifier
@@ -136,7 +145,9 @@ class KanaWritePage extends HookConsumerWidget {
                     // Câu mới → ô trống mới; xem đáp án → chữ mẫu hiện đè lên nét đã viết.
                     builder: (context, paths) => PracticeBox(
                       key: ValueKey(session.index),
-                      guide: revealed.value ? paths : const [],
+                      guide: revealed.value
+                          ? paths
+                          : paths.take(math.max(0, hints.value - 1)).toList(),
                       guideColor: colors.success.withValues(alpha: 0.35),
                     ),
                   ),
@@ -144,16 +155,36 @@ class KanaWritePage extends HookConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                revealed.value ? l10n.write_compare : l10n.write_hint,
+                revealed.value
+                    ? l10n.write_compare
+                    : mnemonic == null
+                    ? l10n.write_hint
+                    : '💡 $mnemonic',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodySmall,
               ),
               const SizedBox(height: 12),
               if (!revealed.value)
-                FilledButton.icon(
-                  onPressed: () => revealed.value = true,
-                  icon: const Icon(Icons.visibility_rounded),
-                  label: Text(l10n.write_reveal),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: hints.value < maxHints
+                            ? () => hints.value++
+                            : null,
+                        icon: const Icon(Icons.lightbulb_outline_rounded),
+                        label: Text(l10n.write_giveHint(hints.value, maxHints)),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () => revealed.value = true,
+                        icon: const Icon(Icons.visibility_rounded),
+                        label: Text(l10n.write_reveal),
+                      ),
+                    ),
+                  ],
                 )
               else
                 Row(

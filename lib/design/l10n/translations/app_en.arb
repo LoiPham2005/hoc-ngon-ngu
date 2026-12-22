@@ -712,5 +712,16 @@
   "write_reveal": "Show answer",
   "write_compare": "Compare your strokes with the model (faded)",
   "write_wrong": "I got it wrong",
-  "write_right": "I got it right"
+  "write_right": "I got it right",
+  "write_giveHint": "Hint {used}/{total}",
+  "@write_giveHint": {
+    "placeholders": {
+      "used": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  }
 }

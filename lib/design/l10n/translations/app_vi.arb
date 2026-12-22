@@ -657,5 +657,6 @@
   "write_reveal": "Xem đáp án",
   "write_compare": "So nét của bạn với chữ mẫu (nét mờ)",
   "write_wrong": "Viết sai",
-  "write_right": "Viết đúng"
+  "write_right": "Viết đúng",
+  "write_giveHint": "Gợi ý {used}/{total}"
 }

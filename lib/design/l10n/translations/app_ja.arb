@@ -390,5 +390,6 @@
   "write_reveal": "答えを見る",
   "write_compare": "お手本（薄い線）と比べてください",
   "write_wrong": "間違えた",
-  "write_right": "正しく書けた"
+  "write_right": "正しく書けた",
+  "write_giveHint": "ヒント {used}/{total}"
 }

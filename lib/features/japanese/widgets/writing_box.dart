@@ -132,15 +132,21 @@ class PracticeBox extends HookWidget {
         ink: colors.primary,
         guideColor: guideColor ?? colors.text.withValues(alpha: 0.15),
       ),
-      child: GestureDetector(
-        onPanStart: (d) => lines.value = [
-          ...lines.value,
-          [d.localPosition],
-        ],
-        onPanUpdate: (d) => lines.value = [
-          ...lines.value.take(lines.value.length - 1),
-          [...lines.value.last, d.localPosition],
-        ],
+      // Lưu nét theo toạ độ khung chữ (109×109) → ô đổi cỡ vẫn khớp chữ mẫu.
+      child: LayoutBuilder(
+        builder: (context, box) {
+          final toGlyph = strokeBox / box.maxWidth;
+          return GestureDetector(
+            onPanStart: (d) => lines.value = [
+              ...lines.value,
+              [d.localPosition * toGlyph],
+            ],
+            onPanUpdate: (d) => lines.value = [
+              ...lines.value.take(lines.value.length - 1),
+              [...lines.value.last, d.localPosition * toGlyph],
+            ],
+          );
+        },
       ),
     );
   }
@@ -302,9 +308,7 @@ class _PracticePainter extends CustomPainter {
     for (final stroke in guide) {
       canvas.drawPath(stroke, guidePaint);
     }
-    canvas.restore();
-
-    final inkPaint = _strokePaint(ink, 4.5 * scale);
+    final inkPaint = _strokePaint(ink, 4.5);
     for (final line in lines) {
       if (line.length == 1) {
         canvas.drawPoints(PointMode.points, line, inkPaint);
@@ -312,6 +316,7 @@ class _PracticePainter extends CustomPainter {
         canvas.drawPath(Path()..addPolygon(line, false), inkPaint);
       }
     }
+    canvas.restore();
   }
 
   @override
