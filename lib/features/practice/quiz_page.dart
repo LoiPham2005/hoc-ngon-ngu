@@ -40,7 +40,8 @@ class QuizPage extends ConsumerWidget {
     final provider = quizSessionProvider(topic);
     final session = ref.watch(provider);
     final notifier = ref.read(provider.notifier);
-    final typing = topic.canType && ref.watch(quizTypingProvider);
+    final typing =
+        topic.typeOnly || (topic.canType && ref.watch(quizTypingProvider));
 
     // Ôn tập: số mục còn tới hạn (sau mỗi câu trả lời lịch ôn đã cập nhật).
     final review = topic.review;
@@ -213,6 +214,7 @@ class _QuestionView extends StatelessWidget {
     final colors = context.colors;
     final theme = Theme.of(context);
     final question = session.current;
+    final prompt = question.item.prompt ?? question.item.char;
     final vietnamese = Localizations.localeOf(context).languageCode == 'vi';
     // Bài ôn tập trộn nhiều loại mục → câu hỏi theo từng mục.
     final ask = switch (topic.mode) {
@@ -234,6 +236,7 @@ class _QuestionView extends StatelessWidget {
         l10n.quiz_askConjugation,
       QuizMode.meaning => l10n.quiz_askMeaning,
       QuizMode.listening => l10n.quiz_askListening,
+      QuizMode.romaji => l10n.quiz_askRomaji,
     };
     // Đáp án dài (nghĩa tiếng Anh, câu giao tiếp) trên máy nhỏ → phần câu hỏi cuộn,
     // khung kết quả + nút Tiếp tục luôn ghim ở dưới.
@@ -283,10 +286,10 @@ class _QuestionView extends StatelessWidget {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    if (question.item.char.length <= 8)
+                                    if (prompt.length <= 8)
                                       FittedBox(
                                         child: Text(
-                                          question.item.char,
+                                          prompt,
                                           style: const TextStyle(
                                             fontSize: 110,
                                             height: 1.15,
@@ -295,7 +298,7 @@ class _QuestionView extends StatelessWidget {
                                       )
                                     else
                                       Text(
-                                        question.item.char,
+                                        prompt,
                                         textAlign: TextAlign.center,
                                         style: theme.textTheme.headlineSmall,
                                       ),
@@ -317,9 +320,11 @@ class _QuestionView extends StatelessWidget {
                         key: ValueKey(session.index),
                         session: session,
                         notifier: notifier,
-                        hint: topic.mode == QuizMode.hanViet
-                            ? l10n.quiz_typeHanViet
-                            : l10n.quiz_typeReading,
+                        hint: switch (topic.mode) {
+                          QuizMode.hanViet => l10n.quiz_typeHanViet,
+                          QuizMode.romaji => l10n.quiz_typeRomaji,
+                          _ => l10n.quiz_typeReading,
+                        },
                       )
                     else
                       Padding(

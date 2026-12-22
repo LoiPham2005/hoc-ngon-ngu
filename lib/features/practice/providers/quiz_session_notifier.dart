@@ -12,6 +12,7 @@ import 'package:lingua/features/japanese/models/kana_model.dart';
 import 'package:lingua/features/japanese/providers/conjugation_provider.dart';
 import 'package:lingua/features/japanese/providers/kanji_provider.dart';
 import 'package:lingua/features/lessons/providers/lesson_provider.dart';
+import 'package:lingua/features/practice/models/kana_romaji.dart';
 import 'package:lingua/features/practice/models/typed_answer.dart';
 import 'package:lingua/gen/l10n/app_localizations.dart';
 import 'package:lingua/modules/analytics/analytics_service.dart';
@@ -32,6 +33,9 @@ enum QuizMode {
 
   /// Nghe đọc → chọn từ đúng (không hiện chữ).
   listening,
+
+  /// Từ / câu Tiếng Nhật viết bằng kana → gõ romaji cả từ / cả câu (không có trắc nghiệm).
+  romaji,
 }
 
 /// Chủ đề bài luyện: 1 học phần (hoặc Kana tổng hợp khi [module] = null).
@@ -82,6 +86,9 @@ class QuizTopic {
   bool get canType =>
       review == null && (mode == QuizMode.reading || mode == QuizMode.hanViet);
 
+  /// Bài chỉ có gõ (gõ cả từ / cả câu) — không đổi sang trắc nghiệm được.
+  bool get typeOnly => mode == QuizMode.romaji;
+
   /// Bài "Ôn nhanh 10 câu" của học phần (Trang chủ, phím tắt icon app).
   /// Học phần không tự hỏi được (âm IPA, ngữ pháp, hội thoại) → ôn từ vựng của khoá.
   static QuizTopic quickReview(Module module) => switch (module) {
@@ -124,12 +131,16 @@ class QuizItem {
     required this.group,
     required this.module,
     required this.speech,
+    this.prompt,
     this.hint,
     this.mnemonic,
     this.decoy,
   });
 
   final String char;
+
+  /// Chữ hiện ở câu hỏi khi khác [char] (gõ romaji: 家族 hiện かぞく).
+  final String? prompt;
 
   /// Khoá tiến độ / lịch ôn (giống khoá "đã thuộc").
   final String key;
@@ -249,28 +260,43 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
           QuizItem(
             char: w.word,
             key: w.key,
-            answer: mode == QuizMode.listening ? w.word : w.meaning,
+            prompt: mode == QuizMode.romaji ? w.reading : null,
+            answer: switch (mode) {
+              QuizMode.listening => w.word,
+              QuizMode.romaji => KanaRomaji.of(w.reading),
+              _ => w.meaning,
+            },
             group: t.id,
             module: Module.lesson(course, LessonKind.vocabulary)!,
             speech: w.word,
-            hint: course == Course.en || mode == QuizMode.listening
-                ? null
-                : w.readingLabel,
+            hint: switch (mode) {
+              QuizMode.romaji when w.word == w.reading => w.meaning,
+              QuizMode.romaji => '${w.word} · ${w.meaning}',
+              QuizMode.listening => null,
+              _ => course == Course.en ? null : w.readingLabel,
+            },
           ),
   ];
 
-  Future<List<QuizItem>> phrases(Course course, String? group) async => [
+  Future<List<QuizItem>> phrases(
+    Course course,
+    String? group, [
+    QuizMode mode = QuizMode.meaning,
+  ]) async => [
     for (final t in await ref.watch(phraseTopicsProvider(course).future))
       if (group == null || group == t.id)
         for (final p in t.items)
           QuizItem(
             char: p.text,
             key: p.key,
-            answer: p.meaning,
+            prompt: mode == QuizMode.romaji ? p.reading : null,
+            answer: mode == QuizMode.romaji
+                ? KanaRomaji.of(p.reading!)
+                : p.meaning,
             group: t.id,
             module: Module.lesson(course, LessonKind.phrases)!,
             speech: p.text,
-            hint: p.reading,
+            hint: mode == QuizMode.romaji ? p.meaning : p.reading,
           ),
   ];
 
@@ -351,6 +377,7 @@ Future<List<QuizItem>> quizPool(Ref ref, QuizTopic topic) async {
     final Module m when m.lessonKind == LessonKind.phrases => await phrases(
       m.course,
       topic.group,
+      topic.mode,
     ),
     final Module m => await kanji(m, topic.mode),
   };
@@ -397,9 +424,11 @@ class QuizSessionNotifier extends _$QuizSessionNotifier {
   void answerTyped(String text) {
     if (state.isAnswered) return;
     final item = state.current.item;
-    final ok = topic.mode == QuizMode.hanViet
-        ? TypedAnswer.hanViet(item.answer, text)
-        : TypedAnswer.romaji(item.answer, text);
+    final ok = switch (topic.mode) {
+      QuizMode.hanViet => TypedAnswer.hanViet(item.answer, text),
+      QuizMode.romaji => KanaRomaji.matches(item.prompt!, text),
+      _ => TypedAnswer.romaji(item.answer, text),
+    };
     final typed = text.trim();
     answer(
       ok

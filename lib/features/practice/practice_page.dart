@@ -304,7 +304,29 @@ class _LessonTiles extends ConsumerWidget {
           }
         },
       ),
-      if (course == Course.ja)
+      if (course == Course.ja) ...[
+        (
+          vocabulary,
+          '⌨️',
+          l10n.practice_typeWords,
+          l10n.practice_typeWords_desc,
+          () => start(
+            l10n.practice_typeWords,
+            words,
+            (g) => QuizTopic(vocabulary, QuizMode.romaji, group: g),
+          ),
+        ),
+        (
+          phraseModule,
+          '⌨️',
+          l10n.practice_typePhrases,
+          l10n.practice_typePhrases_desc,
+          () => start(
+            l10n.practice_typePhrases,
+            phrases,
+            (g) => QuizTopic(phraseModule, QuizMode.romaji, group: g),
+          ),
+        ),
         (
           Module.jaConjugation,
           Module.jaConjugation.glyph,
@@ -316,6 +338,7 @@ class _LessonTiles extends ConsumerWidget {
             ),
           ),
         ),
+      ],
       if (course == Course.en) ...[
         (
           Module.enIrregularVerbs,

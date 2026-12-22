@@ -6,9 +6,12 @@
 abstract final class TypedAnswer {
   static bool romaji(String expected, String typed) {
     final t = _clean(typed);
-    return t.isNotEmpty &&
-        (_romajiAlternatives[expected] ?? {expected}).contains(t);
+    return t.isNotEmpty && romajiForms(expected).contains(t);
   }
+
+  /// Các kiểu viết được chấp nhận của 1 âm: shi → shi, si.
+  static Set<String> romajiForms(String romaji) =>
+      _romajiAlternatives[romaji] ?? {romaji};
 
   static bool hanViet(String expected, String typed) {
     final t = _tone(_clean(typed));

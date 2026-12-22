@@ -72,4 +72,40 @@ void main() {
     expect(container.read(quizSessionProvider(topic)).index, 1);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('gõ cả câu: chỉ có ô gõ, máy nhỏ + bàn phím mở không tràn', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280);
+    addTearDown(tester.view.reset);
+    const topic = QuizTopic(Module.jaPhrases, QuizMode.romaji);
+    await pumpApp(tester, const QuizPage(topic: topic), settle: false);
+    await loadAsset(tester, (c) => c.read(quizPoolProvider(topic).future));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+    expect(find.byIcon(Icons.list_alt_rounded), findsNothing);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(QuizPage)),
+    );
+    QuizSession session() => container.read(quizSessionProvider(topic));
+    for (final right in [true, false]) {
+      final item = session().current.item;
+      expect(find.text(item.prompt!), findsOneWidget);
+      expect(find.text(item.answer), findsNothing);
+      await tester.enterText(
+        find.byType(TextField),
+        right ? item.answer.replaceAll(' ', '') : 'xyz',
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+      expect(session().picked == item, right);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+    expect(session().correctCount, 1);
+    expect(tester.takeException(), isNull);
+  });
 }
